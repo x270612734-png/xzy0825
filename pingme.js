@@ -1,6 +1,6 @@
 /*
 原作者：怎么肥事
-改良：Rio（v3，2026-12-06）— 在 v2 基础上重构执行流程：①余额查询、签到、视频三段互相隔离，签到一天只能一次、失败或已签到都绝不中断视频领取（修掉旧版一处解析失败就整段跳过视频的 bug）；②视频间隔放慢到 30s（贴近真实看广告时长），软拒绝等 60s 重试（每视频最多 2 次），多次被拒先跳过该视频继续领下一个，连续 2 个视频失败才停；③「明天再试」（每日硬上限）立即停止。其余逻辑（签名、抓取、存储键 pingme_accounts_v1）与原版完全一致。
+改良：Rio（v4，2026-12-06）— 保留 v3 的流程隔离修复（余额查询、签到、视频三段互相隔离，签到一天只能一次、失败或已签到都绝不中断视频领取，修掉旧版一处解析失败就整段跳过视频的 bug）；视频参数应用户要求改回原作者原版：间隔 8 秒、首个视频 1.5 秒、被拒即停、不等待 60 秒重试；账号间隔 3.5 秒。其余逻辑（签名、抓取、存储键 pingme_accounts_v1）与原版完全一致。
 */
 console.log('---------【PingMe脚本任务开始】---------');
 console.log('注意: 多账户任务费时,脚本配置设置timeout参数\n');
@@ -9,11 +9,8 @@ const scriptName = 'PingMe';
 const storeKey = 'pingme_accounts_v1';
 const SECRET = '0fOiukQq7jXZV2GRi9LGlO';
 const MAX_VIDEO = 5;
-const VIDEO_DELAY = 30000;
-const VIDEO_RETRY_WAIT = 60000;
-const VIDEO_RETRY_MAX = 2;
-const VIDEO_FAIL_STREAK_MAX = 2;
-const ACCOUNT_GAP = 8000;
+const VIDEO_DELAY = 8000;
+const ACCOUNT_GAP = 3500;
 
 const IOS_VERSIONS = ['17.5.1', '17.6.1', '17.4.1', '17.2.1', '16.7.8', '17.6', '17.3.1', '18.0.1', '17.1.2', '16.6.1'];
 const IOS_SCALES = ['2.00', '3.00', '3.00', '2.00', '3.00'];
@@ -272,63 +269,33 @@ function runAccount(acc, index, total) {
     }
 
 async function doVideoLoop(count) {
-let failStreak = 0;
-for (let i = 1; i <= count; i++) {
-await sleep(i === 1? 8000: VIDEO_DELAY);
-let claimed = false;
-let hardStop = false;
-let lastMsg = '';
-let retries = 0;
-while (true) {
-let res = null, reqErr = null;
-try {
-res = await fetchApi('videoBonus', true);
-} catch (err) {
-reqErr = err;
-}
-let d = null;
-if (res) {
-try { d = JSON.parse(res.body);} catch (e) { d = null;}
-}
-if (d && d.retcode === 0) {
-msgs.push(`🎬 视频${i}: +${d.result?.bonus || '?'} Coins`);
-console.log(`视频${i}: +${d.result?.bonus} Coins`);
-claimed = true;
-break;
-}
-if (reqErr) {
-lastMsg = reqErr.error || '请求失败';
-} else if (d) {
-lastMsg = d.retmsg || '未知错误';
-} else {
-lastMsg = '解析失败';
-if (res && res.body) console.log(`视频${i} 响应片段: ${String(res.body).slice(0, 120)}`);
-}
-if (d && /明天/.test(lastMsg)) {
-msgs.push(`⏸ 视频${i}: ${lastMsg}`);
-console.log(`视频${i}: ${lastMsg}（今日额度已用完，停止领取）`);
-hardStop = true;
-break;
-}
-if (retries < VIDEO_RETRY_MAX) {
-retries++;
-console.log(`视频${i}: ${lastMsg}，等待 ${VIDEO_RETRY_WAIT / 1000}s 后重试 (${retries}/${VIDEO_RETRY_MAX})`);
-await sleep(VIDEO_RETRY_WAIT);
-continue;
-}
-break;
-}
-if (hardStop) return;
-if (claimed) { failStreak = 0; continue;}
-failStreak++;
-msgs.push(`⏸ 视频${i}: ${lastMsg}（多次被拒，跳过）`);
-console.log(`视频${i}: ${lastMsg}（多次被拒，跳过，连续失败 ${failStreak}/${VIDEO_FAIL_STREAK_MAX}）`);
-if (failStreak >= VIDEO_FAIL_STREAK_MAX) {
-msgs.push('⏸ 连续多次被拒，停止本次视频领取');
-return;
-}
-await sleep(VIDEO_RETRY_WAIT);
-}
+  for (let i = 1; i <= count; i++) {
+    await sleep(i === 1 ? 1500 : VIDEO_DELAY);
+    let res = null, reqErr = null;
+    try {
+      res = await fetchApi('videoBonus', true);
+    } catch (err) {
+      reqErr = err;
+    }
+    let d = null;
+    if (res) {
+      try { d = JSON.parse(res.body); } catch (e) { d = null; }
+    }
+    if (d && d.retcode === 0) {
+      msgs.push(`🎬 视频${i}: +${d.result?.bonus || '?'} Coins`);
+      console.log(`视频${i}: +${d.result?.bonus} Coins`);
+      continue;
+    }
+    const retmsg = reqErr ? (reqErr.error || '请求失败') : (d ? (d.retmsg || '未知错误') : '解析失败');
+    if (d && /明天/.test(retmsg)) {
+      msgs.push(`⏸ 视频${i}: ${retmsg}`);
+      console.log(`视频${i}: ${retmsg}（今日额度已用完，停止领取）`);
+      return;
+    }
+    msgs.push(`⏸ 视频${i}: ${retmsg}（领视频失败）`);
+    console.log(`视频${i}: ${retmsg}（领视频失败，停止）`);
+    return;
+  }
 }
 
 console.log(`\n开始执行 ${tag}`);

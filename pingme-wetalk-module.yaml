@@ -7,18 +7,18 @@ compat_arguments:
 compat_arguments_desc: |
   PM_CRON：PingMe 定时，默认每天 08:00、20:00 各一次。
   WT_CRON：WeTalk 定时，默认每天 08:30、20:30 各一次。
-  PingMe 含视频领取且账号多，超时已设 2400 秒；WeTalk 超时 1200 秒，请勿调小。
+  两个任务超时均为 600 秒（原作者参数，足够跑完所有账号）。
 scriptings:
   - schedule:
       name: PingMe签到任务
       cron: "{{{PM_CRON}}}"
       script_url: https://raw.githubusercontent.com/x270612734-png/xzy0825/main/pingme.js
-      timeout: 2400
+      timeout: 600
   - schedule:
       name: WeTalk签到任务
       cron: "{{{WT_CRON}}}"
       script_url: https://raw.githubusercontent.com/x270612734-png/xzy0825/main/wetalk.js
-      timeout: 1200
+      timeout: 600
   - http_request:
       name: PingMe (token)
       match: '^https://api\.pingmeapp\.net/app/queryBalanceAndBonus'
