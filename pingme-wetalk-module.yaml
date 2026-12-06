@@ -1,0 +1,35 @@
+name: PingMe&WeTalk
+description: PingMe 跟 WeTalk 每日签到 + 视频奖励，支持多账号。原作者模块仓库（3183339668/Egern）已失效（脚本地址 404），本版由 Rio 修复：两个脚本改存用户自己的 GitHub 仓库；PingMe 为 v3 改良版、WeTalk 为原作者最新版的 Egern 移植版，两者都做了流程隔离修复——签到一天只能成功一次，签到失败或已签到绝不中断视频领取。存储键与原版一致（pingme_accounts_v1 / wetalk_accounts_v1），已抓取的账号可直接继承。多账号抓取方法：保持 Egern 运行并开启 MITM，打开 App 点到「我的」页面触发一次余额查询；不要在 App 内直接退出登录，卸载重装再登下一个账号，以此类推。
+author: 怎么肥事 / luckyday（原作） / Rio（修复移植）
+compat_arguments:
+  PM_CRON: "0 8,20 * * *"
+  WT_CRON: "30 8,20 * * *"
+compat_arguments_desc: |
+  PM_CRON：PingMe 定时，默认每天 08:00、20:00 各一次。
+  WT_CRON：WeTalk 定时，默认每天 08:30、20:30 各一次。
+  PingMe 含视频领取且账号多，超时已设 2400 秒；WeTalk 超时 1200 秒，请勿调小。
+scriptings:
+  - schedule:
+      name: PingMe签到任务
+      cron: "{{{PM_CRON}}}"
+      script_url: https://raw.githubusercontent.com/x270612734-png/xzy0825/main/pingme.js
+      timeout: 2400
+  - schedule:
+      name: WeTalk签到任务
+      cron: "{{{WT_CRON}}}"
+      script_url: https://raw.githubusercontent.com/x270612734-png/xzy0825/main/wetalk.js
+      timeout: 1200
+  - http_request:
+      name: PingMe (token)
+      match: '^https://api\.pingmeapp\.net/app/queryBalanceAndBonus'
+      script_url: https://raw.githubusercontent.com/x270612734-png/xzy0825/main/pingme.js
+      timeout: 10
+  - http_request:
+      name: WeTalk（token）
+      match: '^https://api\.wetalkapp\.com/app/queryBalanceAndBonus'
+      script_url: https://raw.githubusercontent.com/x270612734-png/xzy0825/main/wetalk.js
+      timeout: 10
+mitm:
+  hostnames:
+    - api.pingmeapp.net
+    - api.wetalkapp.com
