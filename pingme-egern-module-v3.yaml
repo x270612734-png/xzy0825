@@ -1,0 +1,22 @@
+name: PingMe 自动签到（替代版）
+description: PingMe 每日签到 + 视频奖励，多账号。脚本为「怎么肥事」原版的改良版 v3（Rio 修改，存放在用户自己的 GitHub 仓库）：余额查询、签到、视频三段互相隔离——签到一天只能成功一次，失败或已签到都绝不中断视频领取；视频间隔 30 秒，软拒绝等 60 秒自动重试（每视频最多 2 次），多次被拒先跳过继续领下一个，连续 2 个视频失败才停；遇到「明天再试」（每日硬上限）立即停止。存储键 pingme_accounts_v1 与原版一致，已抓取的账号可直接继承。首次使用：保持 Egern 运行并开启 MITM，打开 PingMe App 触发一次余额查询即可抓取账号；切换账号重复触发可录入多账号。
+author: 怎么肥事（原脚本） / Rio（改良与打包）
+compat_arguments:
+  CRON: "30 8,20 * * *"
+compat_arguments_desc: |
+  CRON：签到定时，默认 30 8,20 * * *（每天 08:30、20:30 各一次；签到一天一次，视频奖励两次都会领）。
+  v3 带自动重试，任务耗时可能较长，定时脚本超时已设为 2400 秒，请勿调小。
+scriptings:
+  - http_request:
+      name: PingMe 账号抓取
+      match: '^https://api\.pingmeapp\.net/app/queryBalanceAndBonus'
+      script_url: https://raw.githubusercontent.com/x270612734-png/xzy0825/main/pingme.js
+      timeout: 10
+  - schedule:
+      name: PingMe 自动签到
+      cron: "{{{CRON}}}"
+      script_url: https://raw.githubusercontent.com/x270612734-png/xzy0825/main/pingme.js
+      timeout: 2400
+mitm:
+  hostnames:
+    - api.pingmeapp.net
