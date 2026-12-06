@@ -1,6 +1,5 @@
 /*
 原作者：怎么肥事
-改良：Rio（v4，2026-12-06）— 保留 v3 的流程隔离修复（余额查询、签到、视频三段互相隔离，签到一天只能一次、失败或已签到都绝不中断视频领取，修掉旧版一处解析失败就整段跳过视频的 bug）；视频参数应用户要求改回原作者原版：间隔 8 秒、首个视频 1.5 秒、被拒即停、不等待 60 秒重试；账号间隔 3.5 秒。其余逻辑（签名、抓取、存储键 pingme_accounts_v1）与原版完全一致。
 */
 console.log('---------【PingMe脚本任务开始】---------');
 console.log('注意: 多账户任务费时,脚本配置设置timeout参数\n');
@@ -268,84 +267,87 @@ function runAccount(acc, index, total) {
         );
     }
 
-async function doVideoLoop(count) {
-  for (let i = 1; i <= count; i++) {
-    await sleep(i === 1 ? 1500 : VIDEO_DELAY);
-    let res = null, reqErr = null;
-    try {
-      res = await fetchApi('videoBonus', true);
-    } catch (err) {
-      reqErr = err;
+    function doVideoLoop(count) {
+        let i = 0;
+        function next() {
+            if (i >= count) return Promise.resolve();
+            return new Promise(resolve => {
+                setTimeout(() => {
+                    i++;
+                    fetchApi('videoBonus', true).then(res => {
+                        try {
+                            const d = JSON.parse(res.body);
+                            if (d.retcode === 0) {
+                                msgs.push(`🎬 视频${i}: +${d.result?.bonus || '?'} Coins`);
+                                console.log(`【${scriptName}】视频${i}: +${d.result?.bonus} Coins`);
+                                console.log(`【${scriptName}】延迟: ` + VIDEO_DELAY + ` ms`);
+                                resolve(next());
+                            } else {
+                                msgs.push(`⏸ 视频${i}: ${d.retmsg}`);
+                                console.log(`【${scriptName}】视频${i}: ${d.retmsg}`);
+                                resolve();
+                            }
+                        } catch (e) {
+                            msgs.push(`❌ 视频${i}：解析失败`);
+                            resolve();
+                        }
+                    }).catch(err => {
+                        msgs.push(`❌ 视频${i}: ${err.error || '请求失败'}`);
+                        resolve();
+                    });
+                }, i === 0 ? 1500 : VIDEO_DELAY);
+            });
+        }
+        return next();
     }
-    let d = null;
-    if (res) {
-      try { d = JSON.parse(res.body); } catch (e) { d = null; }
-    }
-    if (d && d.retcode === 0) {
-      msgs.push(`🎬 视频${i}: +${d.result?.bonus || '?'} Coins`);
-      console.log(`视频${i}: +${d.result?.bonus} Coins`);
-      continue;
-    }
-    const retmsg = reqErr ? (reqErr.error || '请求失败') : (d ? (d.retmsg || '未知错误') : '解析失败');
-    if (d && /明天/.test(retmsg)) {
-      msgs.push(`⏸ 视频${i}: ${retmsg}`);
-      console.log(`视频${i}: ${retmsg}（今日额度已用完，停止领取）`);
-      return;
-    }
-    msgs.push(`⏸ 视频${i}: ${retmsg}（领视频失败）`);
-    console.log(`视频${i}: ${retmsg}（领视频失败，停止）`);
-    return;
-  }
-}
 
-console.log(`\n开始执行 ${tag}`);
-return (async () => {
-// 余额查询（独立环节，失败不影响后面）
-try {
-const res = await fetchApi('queryBalanceAndBonus');
-const d = JSON.parse(res.body);
-if (d.retcode === 0) {
-msgs.push(`💰 余额: ${d.result.balance} Coins`);
-console.log(`余额查询成功: ${d.result.balance} Coins`);
-} else {
-msgs.push(`⚠️ 查询: ${d.retmsg}`);
-console.log(`余额查询失败: ${d.retmsg}`);
-}
-} catch (e) {
-msgs.push('❌ 查询: 失败（不影响签到与视频）');
-console.log(`余额查询异常: ${e && e.message? e.message: e}`);
-}
-// 签到（一天一次；已签到或失败都不中断视频领取）
-try {
-const res = await fetchApi('checkIn');
-const d = JSON.parse(res.body);
-if (d.retcode === 0) {
-msgs.push(`✅ 签到: ${(d.result?.bonusHint || d.retmsg || '').replace(/\n/g, ' ')}`);
-console.log(`签到成功: ${d.result?.bonusHint || d.retmsg}`);
-} else {
-msgs.push(`⚠️ 签到: ${d.retmsg}`);
-console.log(`签到未成功: [${d.retcode}] ${d.retmsg}（继续领视频）`);
-}
-} catch (e) {
-msgs.push('❌ 签到: 失败（继续领视频）');
-console.log(`签到异常: ${e && e.message? e.message: e}（继续领视频）`);
-}
-// 视频奖励（核心环节，任何情况下都执行）
-await doVideoLoop(MAX_VIDEO);
-// 最新余额
-try {
-const res = await fetchApi('queryBalanceAndBonus');
-const d = JSON.parse(res.body);
-if (d.retcode === 0) {
-msgs.push(`💰 最新余额: ${d.result.balance} Coins`);
-console.log(`最新余额: ${d.result.balance} Coins`);
-}
-} catch (e) {}
-return msgs.join('\n');
-})().catch(err => {
-msgs.push(`❌ 异常: ${err.error || String(err)}`);
-return msgs.join('\n');
-});
+    console.log(`\n【${scriptName}】开始执行 ${tag}`);
+    return fetchApi('queryBalanceAndBonus').then(res => {
+        try {
+            const d = JSON.parse(res.body);
+            if (d.retcode === 0) {
+                msgs.push(`💰 余额: ${d.result.balance} Coins`);
+                console.log(`【${scriptName}】余额查询成功: ${d.result.balance} Coins`);
+            } else {
+                msgs.push(`⚠️ 查询: ${d.retmsg}`);
+                console.log(`【${scriptName}】余额查询失败: ${d.retmsg}`);
+            }
+
+        } catch (e) {
+            msgs.push('❌ 查询: 解析失败');
+            console.log(`【${scriptName}】余额查询失败: ${d.retmsg}`);
+        }
+        return fetchApi('checkIn');
+    }).then(res => {
+        try {
+            const d = JSON.parse(res.body);
+            if (d.retcode === 0) {
+                msgs.push(`✅ 签到: ${(d.result?.bonusHint || d.retmsg || '').replace(/\n/g, ' ')}`);
+                console.log(`【${scriptName}】签到成功: ${d.result?.bonusHint || d.retmsg}`);
+            } else {
+                msgs.push(`⚠️ 签到: ${d.retmsg}`);
+                console.log(`【${scriptName}】状态: [${d.retcode}]`);
+                console.log(`【${scriptName}】签到失败: ${d.retmsg}`);
+            }
+
+        } catch (e) {
+            msgs.push('❌ 签到: 解析失败');
+            console.log(`【${scriptName}】签到解析失败: ${res.body}`);
+        }
+        return doVideoLoop(MAX_VIDEO);
+    }).then(() => fetchApi('queryBalanceAndBonus')).then(res => {
+        try {
+            const d = JSON.parse(res.body);
+            if (d.retcode === 0) {
+                msgs.push(`💰 最新余额: ${d.result.balance} Coins`);
+                console.log(`【${scriptName}】最新余额: ${d.result.balance} Coins`);
+            }
+        } catch (e) { }
+        return msgs.join('\n');
+    }).catch(err => {
+        msgs.push(`❌ 异常: ${err.error || String(err)}`);
+        return msgs.join('\n');
+    });
 }
 
 if (typeof $request !== 'undefined' && $request) {
