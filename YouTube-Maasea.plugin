@@ -1,0 +1,18 @@
+#!name=Youtube (Music) Enhance
+#!desc=Maasea 原版 YouTube 增强的 Loon 版：屏蔽上传/选段/Shorts 按钮、字幕翻译。参数在插件详情页直接修改（开关和输入框，与 Egern 里一样）。脚本为 Maasea 原版，未改动。注意：与「YouTube 增强（全集版）」和 fmz200 合集里的 YouTube 脚本同接口冲突，只能开一个。
+#!author=Maasea
+
+[Argument]
+blockUpload = switch,true,tag=屏蔽上传按钮,desc=隐藏导航栏中的「上传」入口
+blockImmersive = switch,true,tag=屏蔽选段按钮,desc=屏蔽选段按钮
+blockShorts = switch,false,tag=屏蔽Shorts按钮,desc=隐藏导航栏中的「Shorts」入口
+captionLang = input,zh-Hans,tag=字幕翻译语言,desc=语言代码遵循 Google Translate 代码（zh-Hans 简体中文、zh-Hant 繁体中文），填 off 关闭翻译
+debug = switch,false,tag=启用调试模式,desc=输出更多日志
+
+[Script]
+http-response ^https:\/\/youtubei\.googleapis\.com\/(youtubei\/v1\/(browse|next|player|search|reel\/reel_watch_sequence|guide|account\/get_setting|get_watch|log_event|config))(\?(.*))?$ script-path=https://raw.githubusercontent.com/Maasea/sgmodule/master/Script/Youtube/youtube.response.js, requires-body=true, binary-body-mode=true, timeout=10, tag=youtube.response, argument=[{blockUpload},{blockImmersive},{blockShorts},{captionLang},{debug}]
+http-request ^https?:\/\/[\w-]+\.googlevideo\.com\/initplayback.+&ack.* script-path=https://raw.githubusercontent.com/Maasea/sgmodule/master/Script/Youtube/youtube.request.js, requires-body=true, binary-body-mode=true, timeout=10, tag=youtube.request.init, argument=[{captionLang}]
+http-request ^https:\/\/youtubei\.googleapis\.com\/youtubei\/v1\/log_event script-path=https://raw.githubusercontent.com/Maasea/sgmodule/master/Script/Youtube/youtube.request.js, requires-body=true, binary-body-mode=true, timeout=10, tag=youtube.request.log_event
+
+[MitM]
+hostname = *.googlevideo.com, youtubei.googleapis.com
