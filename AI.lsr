@@ -1,0 +1,203 @@
+# 规则名称: AI
+# 规则统计: 155
+# 更新日期: 2026-12-08
+# 说明: 全面 AI 服务规则, 适用于 Loon
+# 包含: Muse (muse.ai) / Meta AI / ChatGPT / Claude / Gemini / Copilot / Perplexity / Grok / DeepSeek / Qwen / Kimi / Doubao 等
+# 使用方法 (Loon):
+#   配置 -> [Remote Rule] 或 [远程规则] 中添加:
+#   https://<你的托管地址>/AI.lsr, policy=AI, tag=AI, enabled=true
+#   并确保你有一个名为 AI 的策略组, 否则把 policy 改成你已有的策略组名, 如 PROXY
+# 注意: 本文件只含规则, 不含策略名; DOMAIN-SUFFIX 会匹配其全部子域名
+
+# ===== Meta / Muse =====
+DOMAIN-SUFFIX,muse.ai
+DOMAIN-SUFFIX,meta.ai
+DOMAIN-SUFFIX,facebook.ai
+DOMAIN-SUFFIX,llama.com
+DOMAIN-SUFFIX,llama.meta.com
+
+# ===== OpenAI / ChatGPT / Sora =====
+DOMAIN-SUFFIX,chatgpt.com
+DOMAIN-SUFFIX,openai.com
+DOMAIN-SUFFIX,oaistatic.com
+DOMAIN-SUFFIX,oaiusercontent.com
+DOMAIN-SUFFIX,chat.com
+DOMAIN-SUFFIX,sora.com
+DOMAIN-SUFFIX,ai.com
+DOMAIN-SUFFIX,openai.org
+DOMAIN,chat.openai.com
+DOMAIN,api.openai.com
+DOMAIN,platform.openai.com
+
+# ===== Anthropic / Claude =====
+DOMAIN-SUFFIX,claude.ai
+DOMAIN-SUFFIX,claude.com
+DOMAIN-SUFFIX,anthropic.com
+DOMAIN-SUFFIX,clau.de
+DOMAIN-SUFFIX,claudeusercontent.com
+DOMAIN,bridge.claudeusercontent.com
+
+# ===== Google / Gemini / AI Studio / NotebookLM / DeepMind =====
+DOMAIN-SUFFIX,gemini.google
+DOMAIN-SUFFIX,gemini.google.com
+DOMAIN-SUFFIX,aistudio.google.com
+DOMAIN-SUFFIX,bard.google.com
+DOMAIN-SUFFIX,makersuite.google.com
+DOMAIN-SUFFIX,generativeai.google
+DOMAIN-SUFFIX,generativelanguage.googleapis.com
+DOMAIN-SUFFIX,deepmind.com
+DOMAIN-SUFFIX,deepmind.google
+DOMAIN-SUFFIX,notebooklm.google
+DOMAIN-SUFFIX,notebooklm.google.com
+DOMAIN-SUFFIX,notebook.google.com
+DOMAIN-SUFFIX,cloudcode-pa.googleapis.com
+DOMAIN-SUFFIX,geller-pa.googleapis.com
+DOMAIN-SUFFIX,proactivebackend-pa.googleapis.com
+DOMAIN,ai.google.dev
+DOMAIN,aicode.googleapis.com
+DOMAIN,aida.googleapis.com
+DOMAIN,aisandbox-pa.googleapis.com
+DOMAIN,daily-cloudcode-pa.googleapis.com
+DOMAIN,daily-cloudcode-pa.sandbox.googleapis.com
+DOMAIN,robinfrontend-pa.googleapis.com
+DOMAIN,alkalicore-pa.clients6.google.com
+DOMAIN,jules.google.com
+DOMAIN,antigravity.google
+DOMAIN,antigravity-unleash.goog
+DOMAIN-KEYWORD,alkalimakersuite-pa.clients6.google.com
+URL-REGEX,https://www\.google\.com/.*continue=https://gemini\.google\.com.+
+
+# ===== Microsoft / Copilot =====
+DOMAIN-SUFFIX,copilot.microsoft.com
+DOMAIN-SUFFIX,copilot.cloud.microsoft
+DOMAIN-SUFFIX,copilot.com
+DOMAIN-SUFFIX,copilot.ai
+DOMAIN,edgeservices.bing.com
+
+# ===== Perplexity =====
+DOMAIN-SUFFIX,perplexity.ai
+
+# ===== xAI / Grok =====
+DOMAIN-SUFFIX,grok.com
+DOMAIN-SUFFIX,x.ai
+DOMAIN,console.x.ai
+
+# ===== DeepSeek =====
+DOMAIN-SUFFIX,deepseek.com
+DOMAIN-SUFFIX,deepseek.ai
+DOMAIN,chat.deepseek.com
+DOMAIN,api.deepseek.com
+
+# ===== Alibaba / Qwen / 通义千问 =====
+DOMAIN-SUFFIX,qwen.ai
+DOMAIN-SUFFIX,chat.qwen.ai
+DOMAIN-SUFFIX,qwenlm.ai
+DOMAIN-SUFFIX,qianwen.com
+DOMAIN-SUFFIX,tongyi.ai
+DOMAIN-SUFFIX,dashscope.aliyuncs.com
+DOMAIN-SUFFIX,modelstudio.aliyuncs.com
+
+# ===== Moonshot / Kimi =====
+DOMAIN-SUFFIX,kimi.com
+DOMAIN-SUFFIX,kimi.ai
+DOMAIN-SUFFIX,moonshot.cn
+DOMAIN-SUFFIX,moonshot.ai
+DOMAIN-SUFFIX,platform.kimi.ai
+
+# ===== ByteDance / Doubao / 豆包 / 即梦 / Seed =====
+DOMAIN-SUFFIX,doubao.com
+DOMAIN-SUFFIX,doubao.ai
+DOMAIN-SUFFIX,jimeng.jianying.com
+DOMAIN-SUFFIX,seed.bytedance.com
+DOMAIN-SUFFIX,volcengine.com
+DOMAIN-SUFFIX,ark.cn-beijing.volces.com
+
+# ===== Baidu / 文心一言 / ERNIE =====
+DOMAIN-SUFFIX,wenxin.baidu.com
+DOMAIN-SUFFIX,yiyan.baidu.com
+DOMAIN-SUFFIX,qianfan.baidu.com
+DOMAIN-SUFFIX,ernie.baidu.com
+
+# ===== Tencent / 元宝 / 混元 =====
+DOMAIN-SUFFIX,yuanbao.tencent.com
+DOMAIN-SUFFIX,hunyuan.tencent.com
+
+# ===== Zhipu / 智谱 GLM =====
+DOMAIN-SUFFIX,zhipu.ai
+DOMAIN-SUFFIX,chatglm.cn
+DOMAIN-SUFFIX,bigmodel.cn
+DOMAIN-SUFFIX,z.ai
+
+# ===== MiniMax / 海螺 =====
+DOMAIN-SUFFIX,minimax.io
+DOMAIN-SUFFIX,minimaxi.com
+DOMAIN-SUFFIX,hailuoai.com
+DOMAIN-SUFFIX,platform.minimax.io
+
+# ===== Mistral / Le Chat =====
+DOMAIN-SUFFIX,mistral.ai
+DOMAIN-SUFFIX,chat.mistral.ai
+
+# ===== 其他对话 / 搜索 AI =====
+DOMAIN-SUFFIX,character.ai
+DOMAIN-SUFFIX,c.ai
+DOMAIN-SUFFIX,poe.com
+DOMAIN-SUFFIX,you.com
+DOMAIN-SUFFIX,phind.com
+DOMAIN-SUFFIX,duck.ai
+DOMAIN-SUFFIX,manus.im
+DOMAIN-SUFFIX,manus.ai
+DOMAIN-SUFFIX,genspark.ai
+DOMAIN-SUFFIX,cohere.ai
+DOMAIN-SUFFIX,cohere.com
+DOMAIN-SUFFIX,inflection.ai
+DOMAIN-SUFFIX,pi.ai
+DOMAIN-SUFFIX,heypi.com
+DOMAIN-SUFFIX,dify.ai
+DOMAIN-SUFFIX,openrouter.ai
+DOMAIN-SUFFIX,groq.com
+DOMAIN-SUFFIX,together.ai
+DOMAIN-SUFFIX,replicate.com
+DOMAIN-SUFFIX,huggingface.co
+DOMAIN-SUFFIX,hf.co
+DOMAIN-SUFFIX,jasper.ai
+DOMAIN-SUFFIX,openart.ai
+DOMAIN-SUFFIX,opencode.ai
+DOMAIN-SUFFIX,clipdrop.co
+
+# ===== 编程 AI =====
+DOMAIN-SUFFIX,cursor.sh
+DOMAIN-SUFFIX,cursor.com
+DOMAIN-SUFFIX,codeium.com
+DOMAIN-SUFFIX,windsurf.com
+DOMAIN-SUFFIX,githubcopilot.com
+DOMAIN-SUFFIX,api.githubcopilot.com
+DOMAIN-SUFFIX,copilot.github.com
+DOMAIN-SUFFIX,jetbrains.ai
+DOMAIN-SUFFIX,api.jetbrains.ai
+DOMAIN-SUFFIX,zed.dev
+DOMAIN-SUFFIX,cloud.zed.dev
+DOMAIN,api.github.com
+DOMAIN,server.codeium.com
+DOMAIN,server.self-serve.windsurf.com
+
+# ===== 图像 / 视频 / 音频 AI =====
+DOMAIN-SUFFIX,midjourney.com
+DOMAIN-SUFFIX,stability.ai
+DOMAIN-SUFFIX,leonardo.ai
+DOMAIN-SUFFIX,runwayml.com
+DOMAIN-SUFFIX,runway.com
+DOMAIN-SUFFIX,kling.ai
+DOMAIN-SUFFIX,klingai.com
+DOMAIN-SUFFIX,luma.ai
+DOMAIN-SUFFIX,pika.art
+DOMAIN-SUFFIX,suno.com
+DOMAIN-SUFFIX,suno.ai
+DOMAIN-SUFFIX,udio.com
+DOMAIN-SUFFIX,elevenlabs.io
+DOMAIN-SUFFIX,heygen.com
+DOMAIN-SUFFIX,gamma.app
+DOMAIN-SUFFIX,ideogram.ai
+DOMAIN-SUFFIX,firefly.adobe.com
+DOMAIN-SUFFIX,gateway.ai.cloudflare.com
+DOMAIN-SUFFIX,fal.ai
