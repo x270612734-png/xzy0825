@@ -1,0 +1,14 @@
+#!name=IP Check
+#!desc=IP信息全中文显示（可选下行测速、IP纯净度）。原作 unknownTokyo 的 Egern 版 IP Check，脚本已移植到 Loon 接口。使用方法：在浏览器打开 http://ipwho.de/json 即可看到经指定策略组出口的中文 IP 信息；测速与纯净度默认关闭，需要开启时改下方脚本参数 speed/pure 为 开启。
+#!author=unknownTokyo（原作）
+
+[Rule]
+DOMAIN, speed.cloudflare.com, 全球手动策略
+DOMAIN-SUFFIX, ippure.com, 全球手动策略
+DOMAIN-SUFFIX, ipwho.de, 全球手动策略
+
+[Script]
+http-response ^https?://(?:4\.)?ipwho\.de(?:\:\d+)?(?:[/?#]|$) script-path=https://raw.githubusercontent.com/x270612734-png/xzy0825/main/ip-check-loon.js, requires-body=true, timeout=20, argument={"policy":"全球手动策略","speed":"关闭","packet":"3MB","timeout":"5秒","pure":"关闭"}
+
+[MitM]
+hostname = ipwho.de, 4.ipwho.de

@@ -1,0 +1,33 @@
+#!name=YouTube 增强
+#!desc=去除油管广告，支持后台播放、画中画，隐藏Shorts/上传按钮，自动最高画质等。原作 gholts、Maasea，IBL3ND 的 Egern 版移植到 Loon：脚本为通用接口未改动，规则/复写/脚本条目按原版一一对应，全部开关默认开启（与原版一致）。
+#!author=gholts,Maasea
+#!icon=https://iili.io/KQ67Yxa.png
+
+[Rule]
+AND,((DOMAIN-SUFFIX,googlevideo.com),(PROTOCOL,UDP)),REJECT
+AND,((DOMAIN,youtubei.googleapis.com),(PROTOCOL,UDP)),REJECT
+
+[Rewrite]
+(^https?://[\w-]+\.googlevideo\.com/(?!dclk_video_ads).+?)&ctier=L(&.+?),ctier,(.+) $1$2$3 302
+^https?://[\w-]+\.googlevideo\.com/(?!(dclk_video_ads|videoplayback\?)).+&oad reject
+^https?://(www|s)\.youtube\.com/api/stats/ads reject-200
+^https?://(www|s)\.youtube\.com/(pagead|ptracking) reject-200
+^https?://s\.youtube\.com/api/stats/qoe\?adcontext reject-200
+^https://((?:www|m)\.youtube\.com/api/timedtext\?)([^#]+)&tlang=([^&#]+)&([^#]*)(#.*)?$ https://$1$2&$4&subtype=Translate$5 302
+^https://((?:www|m)\.youtube\.com/api/timedtext\?)([^#]+)&tlang=([^&#]+)(#.*)?$ https://$1$2&subtype=Translate$4 302
+^https://((?:www|m)\.youtube\.com/api/timedtext\?)tlang=([^&#]+)&([^#]*)(#.*)?$ https://$1$3&subtype=Translate$4 302
+^https://((?:www|m)\.youtube\.com/api/timedtext\?)tlang=([^&#]+)(#.*)?$ https://$1subtype=Translate$3 302
+
+[Script]
+http-request ^https://youtubei\.googleapis\.com/youtubei/v1/player/ad_break(?:\?.*)?$ script-path=https://raw.githubusercontent.com/IBL3ND/js/refs/heads/main/youtube-request.js, timeout=10, tag=YT-ad-break
+http-response ^https://youtubei\.googleapis\.com/youtubei/v1/offline/get_download_action(?:\?.*)?$ script-path=https://raw.githubusercontent.com/IBL3ND/js/refs/heads/main/youtube-response.js, requires-body=true, binary-body-mode=true, timeout=10, tag=YT-download, argument={"nativeDownload":true}
+http-request ^https://youtubei\.googleapis\.com/youtubei/v1/player(?:\?.*)?$ script-path=https://raw.githubusercontent.com/IBL3ND/js/refs/heads/main/youtube-request.js, requires-body=true, binary-body-mode=true, timeout=10, tag=YT-download-player, argument={"nativeDownload":true}
+http-response ^https://youtubei\.googleapis\.com/youtubei/v1/(?:navigation/resolve_url|browse|next|player|search|reel/reel_watch_sequence|guide|account/get_setting|get_watch|log_event|config)(?:\?.*)?$ script-path=https://raw.githubusercontent.com/IBL3ND/js/refs/heads/main/youtube-response.js, requires-body=true, binary-body-mode=true, timeout=10, tag=YT-main, argument={"blockUpload":true,"blockShorts":true,"blockGames":true,"blockVerticalLive":true,"jumpAhead":true,"autoHd":true,"blockStore":true}
+http-response ^https?://[\w-]+\.googlevideo\.com/initplayback(?:\?.*)?$ script-path=https://raw.githubusercontent.com/IBL3ND/js/refs/heads/main/youtube-response.js, requires-body=true, binary-body-mode=true, timeout=10, tag=YT-ump, argument={"blockGames":true,"blockVerticalLive":true,"jumpAhead":true,"autoHd":true,"blockStore":true}
+http-request ^https?://[\w-]+\.googlevideo\.com/initplayback(?:\?.*)?$ script-path=https://raw.githubusercontent.com/IBL3ND/js/refs/heads/main/youtube-request.js, requires-body=true, binary-body-mode=true, timeout=10, tag=YT-init
+http-request ^https?://[\w-]+\.googlevideo\.com/videoplayback script-path=https://raw.githubusercontent.com/IBL3ND/js/refs/heads/main/youtube-request.js, requires-body=true, binary-body-mode=true, timeout=10, tag=YT-auto-hd, argument={"autoHd":true}
+http-request ^https://youtubei\.googleapis\.com/youtubei/v1/log_event script-path=https://raw.githubusercontent.com/IBL3ND/js/refs/heads/main/youtube-request.js, requires-body=true, binary-body-mode=true, timeout=10, tag=YT-log-event
+http-response ^https://(?:www|m)\.youtube\.com/api/timedtext(?:\?|$) script-path=https://raw.githubusercontent.com/IBL3ND/js/refs/heads/main/YT-CC-ASR-Auto.js, requires-body=true, timeout=10, tag=YT-dual-subs
+
+[MitM]
+hostname = *.googlevideo.com, www.youtube.com, s.youtube.com, youtubei.googleapis.com, m.youtube.com, -redirector*.googlevideo.com
