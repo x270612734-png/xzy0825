@@ -1,0 +1,21 @@
+name: "Komari 探针"
+description: "香港机 Komari 面板小组件：在线状态、CPU、内存、网速、流量"
+author: "Rio"
+icon: "server.rack"
+
+env_schema:
+  KOMARI_URL:
+    name: "面板地址"
+    description: "默认已填好，一般不用改"
+    default_value: "http://monitor.zhiyuan0825.xyz:25774"
+
+scriptings:
+  - generic:
+      name: "komari-widget"
+      script_url: "https://raw.githubusercontent.com/x270612734-png/xzy0825/main/komari-widget.js"
+      update_interval: 300
+      timeout: 30
+
+widgets:
+  - name: "Komari 探针"
+    script_name: "komari-widget"
