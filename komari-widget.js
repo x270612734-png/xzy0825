@@ -9,7 +9,7 @@ function gb(b){return (b/1073741824).toFixed(1)+'G';}
 function kb(b){return b>1048576?(b/1048576).toFixed(1)+'M/s':Math.round(b/1024)+'K/s';}
 export default async function(ctx){
   const base=((ctx.env&&ctx.env.KOMARI_URL)||'http://monitor.zhiyuan0825.xyz:25774').replace(/\/$/,'');
-  const root=(ch)=>({type:'widget',backgroundGradient:{type:'linear',colors:[C.bgTop,C.bgBottom],startPoint:{x:0,y:0},endPoint:{x:0,y:1}},padding:[12,14,12,14],gap:5,refreshAfter:new Date(Date.now()+900000).toISOString(),url:base,children:ch});
+  const root=(ch)=>({type:'widget',backgroundGradient:{type:'linear',colors:[C.bgTop,C.bgBottom],startPoint:{x:0,y:0},endPoint:{x:0,y:1}},padding:[12,14,12,14],gap:5,refreshAfter:new Date(Date.now()+60000).toISOString(),url:base,children:ch});
   try{
     const nr=await ctx.http.get(base+'/api/nodes');
     const nodes=(await nr.json()).data||[];
