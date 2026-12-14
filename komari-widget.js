@@ -28,6 +28,16 @@ export default async function(ctx){
       }
     }
     if(!nodes.length)rows.push(T('暂无节点',F(12),C.dim));
+    try{
+      const tr=await ctx.http.get(base+'/api/task/ping');const tasks=(await tr.json()).data||[];
+      const hk=nodes[0];
+      if(hk&&tasks.length){
+        const pr=await ctx.http.get(base+'/api/records/ping?uuid='+hk.uuid);const recs=(await pr.json()).data.records||[];
+        const latest={};for(const r of recs)if(!(r.task_id in latest))latest[r.task_id]=r.value;
+        const parts=tasks.map(t=>t.name+' '+(latest[t.id]>=0?latest[t.id]+'ms':'超时'));
+        rows.push(T(parts.join('  '),F(9),C.dim,{minScale:0.7}));
+      }
+    }catch(e){}
     return root(rows);
   }catch(e){
     return root([T('探针获取失败',F(13,'bold'),C.red),T(String(e&&e.message||e),F(10),C.dim,{maxLines:3})]);
