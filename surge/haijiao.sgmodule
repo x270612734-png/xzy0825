@@ -1,0 +1,13 @@
+#!name=海角视频解锁VIP
+#!desc=海角视频去广告+会员内容解锁：清理首页横幅、附件真实地址、付费主题解锁、m3u8解密（自托管备份，源 m4a1dada）
+#!icon=https://m4a1dada.github.io/Loon-Plugin-Collection/haijiao.png
+#!author=m4a1dada
+#!category=解锁
+
+[Script]
+海角banner = type=http-response, pattern=^https?:\/\/(www\.)?haijiao\.com\/api\/banner\/banner_list, script-path=https://raw.githubusercontent.com/x270612734-png/xzy0825/main/surge/haijiao.js, requires-body=true, timeout=20
+海角解锁 = type=http-response, pattern=^https?:\/\/(www\.)?haijiao\.com\/api\/(attachment|topic\/\d+), script-path=https://raw.githubusercontent.com/x270612734-png/xzy0825/main/surge/haijiao.js, requires-body=true, timeout=20
+海角m3u8 = type=http-response, pattern=^https?:\/\/ts\d+\.hj\d+\.top\/.*\.m3u8(\?.*)?$, script-path=https://raw.githubusercontent.com/x270612734-png/xzy0825/main/surge/haijiao.js, requires-body=true, timeout=20
+
+[MITM]
+hostname = %APPEND% haijiao.com, www.haijiao.com, *.haijiao.com, *.hj260302818.top, *.hj*.top, ts*.hj*.top
