@@ -1,0 +1,117 @@
+// 网络诊断雷达 · 公开分享版（无服务器数据，顶部为本机出口/延迟/检测结果）
+const BG='#23232B',CARD='#2E2E38',SUB='#3A3A46',FG='#F2F2F7',DIM='#9A9AA8',BLUE='#5E9BFF',GREEN='#3DDC84',RED='#FF5A5A',PURPLE='#B18CFF';
+function F(s,w){return w?{size:s,weight:w}:{size:s};}
+function T(t,f,c,e){const el={type:'text',text:String(t),font:f,maxLines:1,minScale:0.6};if(c)el.textColor=c;return Object.assign(el,e||{});}
+function row(ch,e){return Object.assign({type:'stack',direction:'row',alignItems:'center',children:ch},e||{});}
+function col(ch,e){return Object.assign({type:'stack',direction:'column',alignItems:'start',children:ch},e||{});}
+function sp(){return{type:'spacer'};}
+function icon(n,s,c){const el={type:'image',src:'sf-symbol:'+n,width:s,height:s};if(c)el.color=c;return el;}
+function card(ch,e){return Object.assign({type:'stack',direction:'column',alignItems:'start',backgroundColor:CARD,borderRadius:14,padding:[7,10,7,10],gap:4,children:ch},e||{});}
+function flag(cc){if(!cc||cc.length!==2)return'🌐';return String.fromCodePoint(...[...cc.toUpperCase()].map(c=>127397+c.charCodeAt(0)));}
+function gauge(score){
+  const pct=Math.max(0,Math.min(100,score))/100;let dots='';
+  for(let i=0;i<=20;i++){const a=Math.PI-(i/20)*Math.PI;const x=(42+36*Math.cos(a)).toFixed(1);const y=(40-36*Math.sin(a)).toFixed(1);
+    dots+="<circle cx='"+x+"' cy='"+y+"' r='2.2' fill='"+(i/20<=pct?'#3DDC84':'#4A4A58')+"'/>";}
+  const svg="<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 84 52'>"+dots+
+    "<text x='42' y='38' text-anchor='middle' font-size='19' font-weight='700' fill='#3DDC84'>"+score+"</text>"+
+    "<text x='42' y='50' text-anchor='middle' font-size='8' fill='#9A9AA8'>IP 纯净度</text></svg>";
+  return{type:'image',src:'data:image/svg+xml,'+svg,width:70,height:43};
+}
+async function check(ctx,url){
+  const t0=Date.now();
+  try{const r=await ctx.http.get(url,{timeout:6000,redirect:'manual',headers:{'User-Agent':'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15'}});
+    const ms=Date.now()-t0;const ok=r.status>0&&r.status<400;
+    return{ok:ok,ms:ms,status:r.status};
+  }catch(e){return{ok:false,ms:Date.now()-t0,status:0};}
+}
+const MEDIA=[
+ ['Netflix','N','#E50914','https://www.netflix.com/title/81280792'],
+ ['Disney+','D+','#1B2CC1','https://www.disneyplus.com/'],
+ ['Spotify','S','#1DB954','https://open.spotify.com/'],
+ ['TikTok','♪','#000000','https://www.tiktok.com/'],
+ ['YouTube','▶','#FF0000','https://www.youtube.com/generate_204'],
+ ['Prime','P','#00A8E1','https://www.primevideo.com/']];
+const AI=[
+ ['ChatGPT','◎','#10A37F','https://chatgpt.com/'],
+ ['Claude','✳','#D97757','https://claude.ai/'],
+ ['Gemini','✦','#4285F4','https://gemini.google.com/'],
+ ['DeepSeek','D','#4D6BFE','https://chat.deepseek.com/'],
+ ['Grok','G','#000000','https://grok.com/'],
+ ['Perplexity','P','#20808D','https://www.perplexity.ai/']];
+function cell(item,res){
+  const st=!res?'未测':(res.ok?'✓ 可用':'✕ 不可用');
+  const sc=!res?DIM:(res.ok?GREEN:RED);
+  return row([
+    {type:'stack',direction:'row',alignItems:'center',backgroundColor:item[2],borderRadius:7,width:20,height:20,padding:[4,0,4,0],children:[sp(),T(item[1],F(11,'bold'),'#FFFFFF'),sp()]},
+    col([T(item[0],F(11,'semibold'),FG),T(st,F(9),sc)],{gap:0})
+  ],{gap:5,flex:1,height:30,backgroundColor:SUB,borderRadius:10,padding:[5,7,5,7]});
+}
+function grid(title,ic,items,results){
+  const ok=results.filter(r=>r&&r.ok).length;
+  const rows=[row([icon(ic,11,BLUE),T(title,F(12,'bold'),FG),sp(),T(ok+'/'+items.length,F(11,'semibold'),BLUE)],{gap:4,height:14})];
+  for(let i=0;i<items.length;i+=2)rows.push(row([cell(items[i],results[i]),cell(items[i+1],results[i+1])],{gap:5,height:30}));
+  return card(rows,{flex:1,gap:5,height:132});
+}
+export default async function(ctx){
+  const env=ctx.env||{};
+  const group=env.GROUP_NAME||'全球手动';
+  const mode=env.MODE_NAME||'自动分流';
+  const now=new Date();const hhmm=now.toTimeString().slice(0,5);
+  // 并行：IP信息 / 延迟 / 流媒体 / AI
+  const ipP=(async()=>{try{const r=await ctx.http.get('https://api.ipquery.io/?format=json',{timeout:6000});return await r.json();}catch(e){return null;}})();
+  const latP=(async()=>{const t0=Date.now();try{await ctx.http.get('https://www.google.com/generate_204',{timeout:6000,redirect:'manual'});return Date.now()-t0;}catch(e){return null;}})();
+  const mediaP=Promise.all(MEDIA.map(m=>check(ctx,m[3])));
+  const aiP=Promise.all(AI.map(m=>check(ctx,m[3])));
+  const [ip,lat,media,ai]=await Promise.all([ipP,latP,mediaP,aiP]);
+  const loc=(ip&&ip.location)||{};const isp=(ip&&ip.isp)||{};const risk=(ip&&ip.risk)||{};
+  const score=risk.risk_score==null?'—':Math.max(0,100-risk.risk_score);
+  const region=(loc.country_code?loc.country_code+' ':'')+(loc.city||loc.country||'未知');
+  const ispName=isp.isp||isp.org||'—';
+  const attr=risk.is_datacenter?'机房':risk.is_mobile?'移动':risk.is_vpn?'VPN':risk.is_proxy?'代理':risk.is_tor?'Tor':'未知';
+  const riskTxt=score==='—'?'—':score>=80?'低风险':score>=50?'中风险':'高风险';
+  const riskColor=score==='—'?DIM:score>=80?GREEN:score>=50?'#FFB340':RED;
+  function stat(ic,icColor,label,value){
+    return col([row([icon(ic,9,icColor),T(label,F(9),DIM)],{gap:2}),T(value,F(12,'bold'),FG)],{gap:1,flex:1});
+  }
+  const children=[
+    row([icon('waveform.path.ecg',15,BLUE),T('网络诊断雷达',F(15,'bold'),FG),T(hhmm,F(10),PURPLE),sp(),
+      T('Key · 检测 ›',F(10),BLUE),
+      {type:'stack',direction:'row',backgroundColor:'#2E6BFF',borderRadius:12,padding:[3,8,3,8],children:[T(mode,F(11,'semibold'),'#FFFFFF')]}
+    ],{gap:6}),
+    card([row([
+      stat('globe',GREEN,'出口 IP',(ip&&ip.ip)||'—'),
+      stat('bolt.fill','#FFB340','延迟',lat==null?'—':lat+' ms'),
+      stat('shield.fill',BLUE,'纯净度',score==='—'?'—':score+' 分'),
+      stat('play.rectangle.fill',PURPLE,'流媒体',media.filter(r=>r.ok).length+'/6 可用'),
+      stat('sparkles',BLUE,'AI 服务',ai.filter(r=>r.ok).length+'/6 可用')
+    ],{gap:4})],{padding:[7,10,7,10]}),
+    row([
+      card([row([
+        col([T('出口 · IPQuery',F(10,'semibold'),BLUE),T(region,F(11,'bold'),FG),T('DNS · A —  AAAA —',F(9),DIM)],{gap:1,flex:1}),
+        gauge(score==='—'?0:score)
+      ],{gap:6})],{flex:1}),
+      card([
+        row([icon('point.3.connected.trianglepath.dotted',11,PURPLE),T(group,F(12,'bold'),FG),sp(),T(flag(loc.country_code)+' '+(loc.country||''),F(11),PURPLE)],{gap:5}),
+        row([icon('bolt.fill',13,GREEN),T(lat==null?'— ms':lat+' ms',F(17,'bold'),FG),sp(),icon('arrow.clockwise',11,PURPLE)],{gap:5}),
+        T('上次测速 · '+hhmm,F(10),DIM)
+      ],{flex:1,gap:3})
+    ],{gap:6,alignItems:'start'}),
+    row([grid('流媒体','play.rectangle.fill',MEDIA,media),grid('AI 服务','sparkles',AI,ai)],{gap:6,alignItems:'start',height:132}),
+    card([row([
+      col([T('ISP / 机构',F(9),DIM),T(ispName,F(10,'semibold'),BLUE)],{gap:1,flex:2}),
+      col([T('IP 属性',F(9),DIM),T(attr,F(11,'bold'),FG)],{gap:1,flex:1}),
+      col([T('纯净评分',F(9),DIM),T(score==='—'?'—':score+' 分',F(11,'bold'),FG)],{gap:1,flex:1}),
+      col([T('估算风险',F(9),DIM),T(riskTxt,F(11,'bold'),riskColor)],{gap:1,flex:1}),
+      col([T('IP 检测 ›',F(9),DIM),T(hhmm,F(11,'bold'),PURPLE)],{gap:1,flex:1})
+    ],{gap:4})],{padding:[7,10,7,10]})
+  ];
+  if(ctx.widgetFamily==='systemSmall'||ctx.widgetFamily==='systemMedium'||(ctx.widgetFamily&&ctx.widgetFamily.indexOf('accessory')===0)){
+    return{type:'widget',backgroundColor:BG,padding:12,gap:6,refreshAfter:new Date(Date.now()+600000).toISOString(),children:[
+      row([icon('waveform.path.ecg',14,BLUE),T('网络诊断雷达',F(14,'bold'),FG),sp(),T(hhmm,F(10),PURPLE)],{gap:5}),
+      T(region+'  '+(lat==null?'—':lat+' ms'),F(15,'bold'),FG),
+      T('纯净度 '+score+' · '+riskTxt,F(12),GREEN),
+      T('流媒体 '+media.filter(r=>r.ok).length+'/6 · AI '+ai.filter(r=>r.ok).length+'/6',F(12),DIM)
+    ]};
+  }
+  return{type:'widget',backgroundColor:BG,padding:10,gap:6,refreshAfter:new Date(Date.now()+600000).toISOString(),children:children};
+}
