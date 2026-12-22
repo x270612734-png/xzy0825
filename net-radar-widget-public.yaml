@@ -1,0 +1,25 @@
+name: "网络诊断雷达（公开版）"
+description: "出口IP纯净度、延迟、流媒体与AI服务可用性检测，可分享给别人用"
+author: "路小雨"
+icon: "waveform.path.ecg"
+
+env_schema:
+  GROUP_NAME:
+    name: "策略组名"
+    description: "显示在延迟卡片上的名字，按你配置改"
+    default_value: "全球手动"
+  MODE_NAME:
+    name: "模式名"
+    description: "右上角蓝色标签"
+    default_value: "自动分流"
+
+scriptings:
+  - generic:
+      name: "net-radar-widget-public"
+      script_url: "https://raw.githubusercontent.com/x270612734-png/xzy0825/main/net-radar-widget-public.js"
+      update_interval: 300
+      timeout: 30
+
+widgets:
+  - name: "网络诊断雷达"
+    script_name: "net-radar-widget-public"
