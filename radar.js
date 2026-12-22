@@ -7,13 +7,16 @@ function col(ch,e){return Object.assign({type:'stack',direction:'column',alignIt
 function sp(){return{type:'spacer'};}
 function icon(n,s,c){const el={type:'image',src:'sf-symbol:'+n,width:s,height:s};if(c)el.color=c;return el;}
 function card(ch,e){return Object.assign({type:'stack',direction:'column',alignItems:'start',backgroundColor:CARD,borderRadius:14,padding:[7,10,7,10],gap:4,children:ch},e||{});}
+const REGION={SG:'新加坡',HK:'香港',TW:'台湾',JP:'日本',KR:'韩国',US:'美国',CN:'中国',GB:'英国',DE:'德国',AU:'澳大利亚'};
+const CITY={Singapore:'新加坡市','Hong Kong':'香港',Taipei:'台北',Tokyo:'东京',Osaka:'大阪',Seoul:'首尔','Los Angeles':'洛杉矶','San Jose':'圣何塞',Seattle:'西雅图',Frankfurt:'法兰克福',London:'伦敦',Sydney:'悉尼',Shanghai:'上海',Beijing:'北京',Shenzhen:'深圳',Guangzhou:'广州'};
+function latColor(ms){return ms==null?DIM:ms<100?GREEN:ms<250?'#FFB340':RED;}
 function flag(cc){if(!cc||cc.length!==2)return'🌐';return String.fromCodePoint(...[...cc.toUpperCase()].map(c=>127397+c.charCodeAt(0)));}
 function gauge(score){
   const pct=Math.max(0,Math.min(100,score))/100;let dots='';
   for(let i=0;i<=20;i++){const a=Math.PI-(i/20)*Math.PI;const x=(42+36*Math.cos(a)).toFixed(1);const y=(40-36*Math.sin(a)).toFixed(1);
-    dots+="<circle cx='"+x+"' cy='"+y+"' r='2.2' fill='"+(i/20<=pct?'#3DDC84':'#4A4A58')+"'/>";}
+    const gc=score>=80?'#3DDC84':score>=50?'#FFB340':'#FF5A5A';dots+="<circle cx='"+x+"' cy='"+y+"' r='2.2' fill='"+(i/20<=pct?gc:'#4A4A58')+"'/>";}
   const svg="<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 84 52'>"+dots+
-    "<text x='42' y='38' text-anchor='middle' font-size='19' font-weight='700' fill='#3DDC84'>"+score+"</text>"+
+    "<text x='42' y='38' text-anchor='middle' font-size='19' font-weight='700' fill='"+(score>=80?'#3DDC84':score>=50?'#FFB340':'#FF5A5A')+"'>"+score+"</text>"+
     "<text x='42' y='50' text-anchor='middle' font-size='8' fill='#9A9AA8'>IP 纯净度</text></svg>";
   return{type:'image',src:'data:image/svg+xml,'+svg,width:70,height:43};
 }
@@ -39,7 +42,7 @@ const AI=[
  ['Grok','G','#000000','https://grok.com/'],
  ['Perplexity','P','#20808D','https://www.perplexity.ai/']];
 function cell(item,res){
-  const st=!res?'未测':(res.ok?'✓ 可用':'✕ 不可用');
+  const st=!res?'未测':(res.ok?'✓ 可用 '+res.ms+'ms':'✕ 不可用');
   const sc=!res?DIM:(res.ok?GREEN:RED);
   return row([
     {type:'stack',direction:'row',alignItems:'center',backgroundColor:item[2],borderRadius:7,width:20,height:20,padding:[4,0,4,0],children:[sp(),T(item[1],F(11,'bold'),'#FFFFFF'),sp()]},
@@ -54,8 +57,8 @@ function grid(title,ic,items,results){
 }
 export default async function(ctx){
   const env=ctx.env||{};
-  const group=env.GROUP_NAME||'全球手动';
-  const mode=env.MODE_NAME||'自动分流';
+  const group=env.GROUP_NAME||'国外';
+  const mode=env.MODE_NAME||'智能选优';
   const now=new Date();const hhmm=now.toTimeString().slice(0,5);
   // 并行：IP信息 / 延迟 / 流媒体 / AI
   const ipP=(async()=>{try{const r=await ctx.http.get('https://api.ipquery.io/?format=json',{timeout:6000});return await r.json();}catch(e){return null;}})();
@@ -65,7 +68,7 @@ export default async function(ctx){
   const [ip,lat,media,ai]=await Promise.all([ipP,latP,mediaP,aiP]);
   const loc=(ip&&ip.location)||{};const isp=(ip&&ip.isp)||{};const risk=(ip&&ip.risk)||{};
   const score=risk.risk_score==null?'—':Math.max(0,100-risk.risk_score);
-  const region=(loc.country_code?loc.country_code+' ':'')+(loc.city||loc.country||'未知');
+  const region=(REGION[loc.country_code]||loc.country_code||'')+' '+(CITY[loc.city]||loc.city||loc.country||'未知');
   const ispName=isp.isp||isp.org||'—';
   const attr=risk.is_datacenter?'机房':risk.is_mobile?'移动':risk.is_vpn?'VPN':risk.is_proxy?'代理':risk.is_tor?'Tor':'未知';
   const riskTxt=score==='—'?'—':score>=80?'低风险':score>=50?'中风险':'高风险';
@@ -92,7 +95,7 @@ export default async function(ctx){
       ],{gap:6})],{flex:1}),
       card([
         row([icon('point.3.connected.trianglepath.dotted',11,PURPLE),T(group,F(12,'bold'),FG),sp(),T(flag(loc.country_code)+' '+(loc.country||''),F(11),PURPLE)],{gap:5}),
-        row([icon('bolt.fill',13,GREEN),T(lat==null?'— ms':lat+' ms',F(17,'bold'),FG),sp(),icon('arrow.clockwise',11,PURPLE)],{gap:5}),
+        row([icon('bolt.fill',13,latColor(lat)),T(lat==null?'— ms':lat+' ms',F(17,'bold'),latColor(lat)),sp(),icon('arrow.clockwise',11,PURPLE)],{gap:5}),
         T('上次测速 · '+hhmm,F(10),DIM)
       ],{flex:1,gap:3})
     ],{gap:6,alignItems:'start'}),

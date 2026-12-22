@@ -7,11 +7,11 @@ env_schema:
   GROUP_NAME:
     name: "策略组名"
     description: "显示在延迟卡片上的名字，按你配置改"
-    default_value: "全球手动"
+    default_value: "国外"
   MODE_NAME:
     name: "模式名"
     description: "右上角蓝色标签"
-    default_value: "自动分流"
+    default_value: "智能选优"
 
 scriptings:
   - generic:
