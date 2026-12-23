@@ -67,11 +67,12 @@ export default async function(ctx){
   const mode=env.MODE_NAME||'智能选优';
   const now=new Date();const hhmm=now.toTimeString().slice(0,5);
   // 并行：IP信息 / 延迟 / 流媒体 / AI
+  // 延迟先单独测：第一次只热身建连，取第二次，避免首次 TLS 握手和并行检测挤占把数字测虚高
+  const lat=await (async()=>{const probe=async()=>{const t0=Date.now();await ctx.http.get('https://www.google.com/generate_204',{timeout:6000,redirect:'manual'});return Date.now()-t0;};try{await probe();return await probe();}catch(e){try{return await probe();}catch(e2){return null;}}})();
   const ipP=(async()=>{try{const r=await ctx.http.get('https://api.ipquery.io/?format=json',{timeout:6000});return await r.json();}catch(e){return null;}})();
-  const latP=(async()=>{const t0=Date.now();try{await ctx.http.get('https://www.google.com/generate_204',{timeout:6000,redirect:'manual'});return Date.now()-t0;}catch(e){return null;}})();
   const mediaP=Promise.all(MEDIA.map(m=>check(ctx,m)));
   const aiP=Promise.all(AI.map(m=>check(ctx,m)));
-  const [ip,lat,media,ai]=await Promise.all([ipP,latP,mediaP,aiP]);
+  const [ip,media,ai]=await Promise.all([ipP,mediaP,aiP]);
   const loc=(ip&&ip.location)||{};const isp=(ip&&ip.isp)||{};const risk=(ip&&ip.risk)||{};
   const score=risk.risk_score==null?'—':Math.max(0,100-risk.risk_score);
   const region=(REGION[loc.country_code]||loc.country_code||'')+' '+(CITY[loc.city]||loc.city||loc.country||'未知');
