@@ -1,5 +1,5 @@
 name: "网络诊断雷达（公开版）"
-description: "出口IP纯净度、延迟、流媒体与AI服务可用性检测，可分享给别人用"
+description: "出口IP纯净度、延迟、流媒体与AI服务可用性检测，可分享给别人用。需大号组件显示完整信息"
 author: "路小雨"
 icon: "waveform.path.ecg"
 
