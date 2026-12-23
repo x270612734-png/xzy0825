@@ -1,5 +1,6 @@
 // 网络诊断雷达 · 公开分享版（无服务器数据，顶部为本机出口/延迟/检测结果）
-const BG='#FFFFFF',CARD='#F2F2F7',SUB='#FFFFFF',FG='#1C1C1E',DIM='#8E8E93',BLUE='#007AFF',GREEN='#1FA84F',RED='#FF3B30',PURPLE='#AF52DE';
+function C(light,dark){return{light:light,dark:dark};}
+const BG=C('#FFFFFF','#23232B'),CARD=C('#F2F2F7','#2E2E38'),SUB=C('#FFFFFF','#3A3A46'),FG=C('#1C1C1E','#F2F2F7'),DIM=C('#8E8E93','#9A9AA8'),BLUE=C('#007AFF','#5E9BFF'),GREEN=C('#1FA84F','#3DDC84'),RED=C('#FF3B30','#FF5A5A'),PURPLE=C('#AF52DE','#B18CFF'),ORANGE=C('#E67E00','#FFB340');
 function F(s,w){return w?{size:s,weight:w}:{size:s};}
 function T(t,f,c,e){const el={type:'text',text:String(t),font:f,maxLines:1,minScale:0.6};if(c)el.textColor=c;return Object.assign(el,e||{});}
 function row(ch,e){return Object.assign({type:'stack',direction:'row',alignItems:'center',children:ch},e||{});}
@@ -9,14 +10,14 @@ function icon(n,s,c){const el={type:'image',src:'sf-symbol:'+n,width:s,height:s}
 function card(ch,e){return Object.assign({type:'stack',direction:'column',alignItems:'start',backgroundColor:CARD,borderRadius:14,padding:[7,10,7,10],gap:4,children:ch},e||{});}
 const REGION={SG:'新加坡',HK:'香港',TW:'台湾',JP:'日本',KR:'韩国',US:'美国',CN:'中国',GB:'英国',DE:'德国',AU:'澳大利亚'};
 const CITY={Singapore:'新加坡市','Hong Kong':'香港',Taipei:'台北',Tokyo:'东京',Osaka:'大阪',Seoul:'首尔','Los Angeles':'洛杉矶','San Jose':'圣何塞',Seattle:'西雅图',Frankfurt:'法兰克福',London:'伦敦',Sydney:'悉尼',Shanghai:'上海',Beijing:'北京',Shenzhen:'深圳',Guangzhou:'广州'};
-function latColor(ms){return ms==null?DIM:ms<100?GREEN:ms<250?'#E67E00':RED;}
+function latColor(ms){return ms==null?DIM:ms<100?GREEN:ms<250?ORANGE:RED;}
 function flag(cc){if(!cc||cc.length!==2)return'🌐';return String.fromCodePoint(...[...cc.toUpperCase()].map(c=>127397+c.charCodeAt(0)));}
 function gauge(score){
   const pct=Math.max(0,Math.min(100,score))/100;let dots='';
   for(let i=0;i<=20;i++){const a=Math.PI-(i/20)*Math.PI;const x=(42+36*Math.cos(a)).toFixed(1);const y=(40-36*Math.sin(a)).toFixed(1);
-    const gc=score>=80?'#1FA84F':score>=50?'#E67E00':'#FF3B30';dots+="<circle cx='"+x+"' cy='"+y+"' r='2.2' fill='"+(i/20<=pct?gc:'#D1D1D6')+"'/>";}
+    const gc=score>=80?'#22A85A':score>=50?'#E8930C':'#F04438';dots+="<circle cx='"+x+"' cy='"+y+"' r='2.2' fill='"+(i/20<=pct?gc:'#B8B8C0')+"'/>";}
   const svg="<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 84 52'>"+dots+
-    "<text x='42' y='38' text-anchor='middle' font-size='19' font-weight='700' fill='"+(score>=80?'#1FA84F':score>=50?'#E67E00':'#FF3B30')+"'>"+score+"</text>"+
+    "<text x='42' y='38' text-anchor='middle' font-size='19' font-weight='700' fill='"+(score>=80?'#22A85A':score>=50?'#E8930C':'#F04438')+"'>"+score+"</text>"+
     "<text x='42' y='50' text-anchor='middle' font-size='8' fill='#8E8E93'>IP 纯净度</text></svg>";
   return{type:'image',src:'data:image/svg+xml,'+svg,width:70,height:43};
 }
@@ -90,7 +91,7 @@ export default async function(ctx){
   const ispName=(ip&&ip.isp)||'—';
   const attr=(ip&&ip.attr)||'未知';
   const riskTxt=score==='—'?'—':(ip.tier||(score>=80?'低风险':score>=50?'中风险':'高风险'));
-  const riskColor=score==='—'?DIM:score>=80?GREEN:score>=50?'#E67E00':RED;
+  const riskColor=score==='—'?DIM:score>=80?GREEN:score>=50?ORANGE:RED;
   function stat(ic,icColor,label,value){
     return col([row([icon(ic,9,icColor),T(label,F(9),DIM)],{gap:2}),T(value,F(12,'bold'),FG)],{gap:1,flex:1});
   }
@@ -101,7 +102,7 @@ export default async function(ctx){
     ],{gap:6}),
     card([row([
       stat('globe',GREEN,'出口 IP',(ip&&ip.ip)||'—'),
-      stat('bolt.fill','#E67E00','延迟',lat==null?'—':lat+' ms'),
+      stat('bolt.fill',ORANGE,'延迟',lat==null?'—':lat+' ms'),
       stat('shield.fill',BLUE,'纯净度',score==='—'?'—':score+' 分'),
       stat('play.rectangle.fill',PURPLE,'流媒体',media.filter(r=>r.ok).length+'/6 可用'),
       stat('sparkles',BLUE,'AI 服务',ai.filter(r=>r.ok).length+'/6 可用')
