@@ -69,16 +69,27 @@ export default async function(ctx){
   // 并行：IP信息 / 延迟 / 流媒体 / AI
   // 延迟先单独测：第一次只热身建连，取第二次，避免首次 TLS 握手和并行检测挤占把数字测虚高
   const lat=await (async()=>{const probe=async()=>{const t0=Date.now();await ctx.http.get('https://www.google.com/generate_204',{timeout:6000,redirect:'manual'});return Date.now()-t0;};try{await probe();return await probe();}catch(e){try{return await probe();}catch(e2){return null;}}})();
-  const ipP=(async()=>{try{const r=await ctx.http.get('https://api.ipquery.io/?format=json',{timeout:6000});return await r.json();}catch(e){return null;}})();
+  // 纯净度主接口 VPS叮（32源融合，机房IP会扣分）；失败回退 IPQuery
+  const ipP=(async()=>{
+    try{const r=await ctx.http.get('https://vpsding.com/check?json=1',{timeout:8000});const d=await r.json();
+      if(d&&d.ok&&d.purity&&d.purity.score!=null){const g=d.geo||{},f=d.flags||{};
+        return{ip:d.ip,cc:g.cc,country:g.country,city:g.city,isp:(d.asn&&d.asn.org)||'—',score:d.purity.score,tier:d.purity.tier,src:'VPS叮',
+          attr:f.tor?'Tor':f.vpn?'VPN':f.open_proxy?'代理':(d.kind==='hosting'||f.hosting)?'机房':d.kind==='residential'?'家宽':'未知'};}
+    }catch(e){}
+    try{const r=await ctx.http.get('https://api.ipquery.io/?format=json',{timeout:6000});const d=await r.json();const l=d.location||{},k=d.risk||{};
+      return{ip:d.ip,cc:l.country_code,country:l.country,city:l.city,isp:(d.isp&&(d.isp.isp||d.isp.org))||'—',
+        score:k.risk_score==null?null:Math.max(0,100-k.risk_score),tier:null,src:'IPQuery',
+        attr:k.is_datacenter?'机房':k.is_mobile?'移动':k.is_vpn?'VPN':k.is_proxy?'代理':k.is_tor?'Tor':'未知'};
+    }catch(e){return null;}
+  })();
   const mediaP=Promise.all(MEDIA.map(m=>check(ctx,m)));
   const aiP=Promise.all(AI.map(m=>check(ctx,m)));
   const [ip,media,ai]=await Promise.all([ipP,mediaP,aiP]);
-  const loc=(ip&&ip.location)||{};const isp=(ip&&ip.isp)||{};const risk=(ip&&ip.risk)||{};
-  const score=risk.risk_score==null?'—':Math.max(0,100-risk.risk_score);
-  const region=(REGION[loc.country_code]||loc.country_code||'')+' '+(CITY[loc.city]||loc.city||loc.country||'未知');
-  const ispName=isp.isp||isp.org||'—';
-  const attr=risk.is_datacenter?'机房':risk.is_mobile?'移动':risk.is_vpn?'VPN':risk.is_proxy?'代理':risk.is_tor?'Tor':'未知';
-  const riskTxt=score==='—'?'—':score>=80?'低风险':score>=50?'中风险':'高风险';
+  const score=!ip||ip.score==null?'—':ip.score;
+  const region=((ip&&(REGION[ip.cc]||ip.country))||'')+' '+((ip&&(CITY[ip.city]||ip.city||ip.country))||'未知');
+  const ispName=(ip&&ip.isp)||'—';
+  const attr=(ip&&ip.attr)||'未知';
+  const riskTxt=score==='—'?'—':(ip.tier||(score>=80?'低风险':score>=50?'中风险':'高风险'));
   const riskColor=score==='—'?DIM:score>=80?GREEN:score>=50?'#FFB340':RED;
   function stat(ic,icColor,label,value){
     return col([row([icon(ic,9,icColor),T(label,F(9),DIM)],{gap:2}),T(value,F(12,'bold'),FG)],{gap:1,flex:1});
@@ -97,11 +108,11 @@ export default async function(ctx){
     ],{gap:4})],{padding:[7,10,7,10]}),
     row([
       card([row([
-        col([T('出口 · IPQuery',F(10,'semibold'),BLUE),T(region,F(11,'bold'),FG),T('DNS · A —  AAAA —',F(9),DIM)],{gap:1,flex:1}),
+        col([T('出口 · '+((ip&&ip.src)||'IPQuery'),F(10,'semibold'),BLUE),T(region,F(11,'bold'),FG),T('DNS · A —  AAAA —',F(9),DIM)],{gap:1,flex:1}),
         gauge(score==='—'?0:score)
       ],{gap:6})],{flex:1}),
       card([
-        row([icon('point.3.connected.trianglepath.dotted',11,PURPLE),T(group,F(12,'bold'),FG),sp(),T(flag(loc.country_code)+' '+(loc.country||''),F(11),PURPLE)],{gap:5}),
+        row([icon('point.3.connected.trianglepath.dotted',11,PURPLE),T(group,F(12,'bold'),FG),sp(),T(flag(ip&&ip.cc)+' '+((ip&&ip.country)||''),F(11),PURPLE)],{gap:5}),
         row([icon('bolt.fill',13,latColor(lat)),T(lat==null?'— ms':lat+' ms',F(17,'bold'),latColor(lat)),sp(),icon('arrow.clockwise',11,PURPLE)],{gap:5}),
         T('上次测速 · '+hhmm,F(10),DIM)
       ],{flex:1,gap:3})
