@@ -20,10 +20,16 @@ function gauge(score){
     "<text x='42' y='50' text-anchor='middle' font-size='8' fill='#9A9AA8'>IP 纯净度</text></svg>";
   return{type:'image',src:'data:image/svg+xml,'+svg,width:70,height:43};
 }
-async function check(ctx,url){
+async function check(ctx,item){
+  const url=item[3],mode=item[4]||'reach';
   const t0=Date.now();
   try{const r=await ctx.http.get(url,{timeout:6000,redirect:'manual',headers:{'User-Agent':'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15'}});
-    const ms=Date.now()-t0;const ok=r.status>0&&r.status<400;
+    const ms=Date.now()-t0;let ok=r.status>0&&r.status<400;
+    // 地区判定：首页能打开不等于能用（香港出口 ChatGPT/Claude 首页 200 但地区不支持）
+    if(mode==='openai')ok=(r.status===401||r.status===200); // 403=unsupported_country
+    else if(mode==='anthropic')ok=(r.status===405||r.status===200); // 403=region_unavailable
+    else if(mode==='challenge')ok=ok||r.status===403; // Grok/Perplexity 人机验证 403 说明站点可达
+    else if(mode==='tiktok'){const body=await r.text();const m=body.match(/"region":"([A-Z]{2})"/);ok=ok&&!(m&&['CN','HK','IN'].indexOf(m[1])>=0);}
     return{ok:ok,ms:ms,status:r.status};
   }catch(e){return{ok:false,ms:Date.now()-t0,status:0};}
 }
@@ -31,16 +37,16 @@ const MEDIA=[
  ['Netflix','N','#E50914','https://www.netflix.com/title/81280792'],
  ['Disney+','D+','#1B2CC1','https://www.disneyplus.com/'],
  ['Spotify','S','#1DB954','https://open.spotify.com/'],
- ['TikTok','♪','#000000','https://www.tiktok.com/'],
+ ['TikTok','♪','#000000','https://www.tiktok.com/','tiktok'],
  ['YouTube','▶','#FF0000','https://www.youtube.com/generate_204'],
  ['Prime','P','#00A8E1','https://www.primevideo.com/']];
 const AI=[
- ['ChatGPT','◎','#10A37F','https://chatgpt.com/'],
- ['Claude','✳','#D97757','https://claude.ai/'],
+ ['ChatGPT','◎','#10A37F','https://api.openai.com/v1/models','openai'],
+ ['Claude','✳','#D97757','https://api.anthropic.com/v1/messages','anthropic'],
  ['Gemini','✦','#4285F4','https://gemini.google.com/'],
  ['DeepSeek','D','#4D6BFE','https://chat.deepseek.com/'],
- ['Grok','G','#000000','https://grok.com/'],
- ['Perplexity','P','#20808D','https://www.perplexity.ai/']];
+ ['Grok','G','#000000','https://grok.com/','challenge'],
+ ['Perplexity','P','#20808D','https://www.perplexity.ai/','challenge']];
 function cell(item,res){
   const st=!res?'未测':(res.ok?'✓ 可用 '+res.ms+'ms':'✕ 不可用');
   const sc=!res?DIM:(res.ok?GREEN:RED);
@@ -63,8 +69,8 @@ export default async function(ctx){
   // 并行：IP信息 / 延迟 / 流媒体 / AI
   const ipP=(async()=>{try{const r=await ctx.http.get('https://api.ipquery.io/?format=json',{timeout:6000});return await r.json();}catch(e){return null;}})();
   const latP=(async()=>{const t0=Date.now();try{await ctx.http.get('https://www.google.com/generate_204',{timeout:6000,redirect:'manual'});return Date.now()-t0;}catch(e){return null;}})();
-  const mediaP=Promise.all(MEDIA.map(m=>check(ctx,m[3])));
-  const aiP=Promise.all(AI.map(m=>check(ctx,m[3])));
+  const mediaP=Promise.all(MEDIA.map(m=>check(ctx,m)));
+  const aiP=Promise.all(AI.map(m=>check(ctx,m)));
   const [ip,lat,media,ai]=await Promise.all([ipP,latP,mediaP,aiP]);
   const loc=(ip&&ip.location)||{};const isp=(ip&&ip.isp)||{};const risk=(ip&&ip.risk)||{};
   const score=risk.risk_score==null?'—':Math.max(0,100-risk.risk_score);
